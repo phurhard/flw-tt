@@ -1,0 +1,17 @@
+# Virtual environment
+venv/
+.venv/
+
+# Python bytecode cache — auto-generated, never committed
+__pycache__/
+*.pyc
+
+data/raw/
+
+models/
+
+.env
+
+# OS / editor noise
+.DS_Store
+.ipynb_checkpoints/
