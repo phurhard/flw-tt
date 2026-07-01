@@ -22,6 +22,13 @@ pip install -r requirements.txt
 ## Model approach and reasoning
 Logistic Regression was chosen for its native probability outputs (needed for confidence-based routing) and strong performance on sparse high-dimensional text. Linear SVM was the main alternative but lacks out-of-the-box probabilities; tree ensembles suit tabular rather than sparse-text data; and fine-tuned transformers were rejected as too data-hungry for a 74-row lightweight prototype.
 
+ ### Confidence thresholding
+  Because the classifier is closed-set over 8 labels, it cannot abstain, every log receives one of the 8 labels regardless of certainty. To avoid trusting weak predictions, predictions below a confidence threshold are routed to needs_review for human inspection.
+  The threshold was initially set to 0.5, but observation showed that even correct predictions scored only ~0.30 - 0.42, a consequence of class_weight="balanced" flattening probability peaks and probability mass splitting across 8 classes, not of poor predictions.
+  Testing real logs against out-of-distribution inputs revealed a clean separation (real=> 0.30–0.42, nonsense=> 0.14–0.17), so the threshold was recalibrated to 0.25, sitting in the gap. The margin is narrow and the calibration sample small, so routing is directional rather than precise, more data would yield better-separated confidences.
+
+
+
 ## Data preprocessing
 The cleaner normalizes noise (IDs, numbers-with-units, ratios, timestamps, 4+ digit bare numbers) while preserving status codes and bracketed components verified against real messages. Dedup on cleaned text is justified because the collapses are noise-only and no cleaned message maps to conflicting labels (i ran the conflict check). Result is 74 unique log patterns, classes still reasonably balanced, smallest class RC-06 at 5. And i've noted the two things that flow downstream the "3-digit non-status numbers occasionally survive" limitation.
 After dedup the smallest class (RC-06) has 5 examples, so k=3 stratified cross-validation is used rather than k=5, to avoid per-fold test sets collapsing to a single example
@@ -78,6 +85,8 @@ The new values shows that the RC-02 are being calculated now, however RC-06 is s
 Reading the confusion matrix.
 The confusion matrix reveals RC-06 (Insufficient Permissions) is systematically misclassified as RC-01 (Authentication Failure) 4 of 5 cases reflecting genuine semantic overlap between the two auth-related categories that the model cannot disambiguate given only 5 RC-06 training examples. RC-01 also acts as an over-predicted 'default' class, lowering its precision to 0.53.
 
+
+
 ## Tradeoffs
 - For the feature creation, had to leave out the use of embeddings so we don't have a heavy setup.
 - Had to allow the RC-06 to be ignored since the data row are small.
@@ -86,7 +95,9 @@ The confusion matrix reveals RC-06 (Insufficient Permissions) is systematically 
 
 - Assumes only 8 root root-cause categories exists based on the sample file.
 - Noise categories were identified by manual inspection, which suits a 120-row dataset. At scale this would be replaced by frequency-based analysis and automated log-template mining (e.g. Drain) to detect variable fields without manual review.
-- Low data row for RC-06, hence the model misclassification of it
+- Low data row for RC-06, hence the model misclassification of it.
+- The primary limitation is data volume "74 rows after dedup", with the smallest class (RC-06) at 5 examples. More labeled training data, particularly for under-represented classes, would reduce class imbalance and likely remove the need for class_weight="balanced". Since balancing flattens the model's confidence, removing it would sharpen the probability distribution, widening the separation between confident and uncertain predictions and making threshold-based routing more reliable, while also resolving the systematic RC-06 => RC-01 confusion, which stems from RC-06 being under-sampled rather than from a model flaw.
+
 ## Productionizing this system
 
 
