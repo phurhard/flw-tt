@@ -279,4 +279,4 @@ notebooks/           # eda.ipynb
 
 ## Demo
 
-_Video link to be added (Commit 10)._
+_[Video link](https://drive.google.com/file/d/1ZTr_3BOlvlGA2A452ISnguxRlz6Uy6M-/view?usp=drive_link)._
