@@ -24,12 +24,12 @@ pip install -r requirements.txt
 ## Data preprocessing
 The cleaner normalizes noise (IDs, numbers-with-units, ratios, timestamps, 4+ digit bare numbers) while preserving status codes and bracketed components verified against real messages. Dedup on cleaned text is justified because the collapses are noise-only and no cleaned message maps to conflicting labels (i ran the conflict check). Result is 74 unique log patterns, classes still reasonably balanced, smallest class RC-06 at 5. And i've noted the two things that flow downstream the "3-digit non-status numbers occasionally survive" limitation.
 After dedup the smallest class (RC-06) has 5 examples, so k=3 stratified cross-validation is used rather than k=5, to avoid per-fold test sets collapsing to a single example
-
+feature creation is done using TF-IDF instead of embeddings cause of the need to keep this setup light and ensure it still fits out little data.
 ## Evaluation results
 
 
 ## Tradeoffs
-
+- For th feature creation, had to leave out the use of embeddings so we don't have a heavy setup.
 
 ## Limitations
 
